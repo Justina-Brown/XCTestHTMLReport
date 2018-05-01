@@ -8,16 +8,8 @@
 
 import Foundation
 
-protocol JUnitRepresentable {
-    var junit: JUnit { get }
-}
-
-protocol XMLRepresentable {
-    var xmlString: String { get }
-}
-
-
-struct JUnit {
+struct JUnitReport
+{
     var name: String
     var tests: Int {
         return suites.map { $0.tests }.reduce(0, { $0 + $1 })
@@ -35,6 +27,7 @@ struct JUnit {
         }
         var cases: [TestCase]
     }
+
     struct TestCase {
         enum State {
             case unknown
@@ -49,6 +42,7 @@ struct JUnit {
         var state: State
         var results: [TestResult]
     }
+
     struct TestResult {
         enum State {
             case unknown
@@ -59,52 +53,66 @@ struct JUnit {
     }
 }
 
-extension JUnit: XMLRepresentable {
+extension JUnitReport: XMLRepresentable
+{
     /// e.g. <testsuites name='BonMot-iOSTests.xctest' tests='990' failures='2'>
     var xmlString: String {
         var xml = "<?xml version='1.0' encoding='UTF-8'?>\n"
         xml += "<testsuites name='\(name)' tests='\(tests)' failures='\(failures)'>\n"
+
         suites.forEach { (suite) in
             xml += suite.xmlString
         }
+
         xml += "</testsuites>\n"
+
         return xml
     }
 }
 
-extension JUnit.TestSuite: XMLRepresentable {
+extension JUnitReport.TestSuite: XMLRepresentable
+{
     /// e.g. <testsuite name='AccessTests' tests='1' failures='0'>
     var xmlString: String {
         var xml = "  <testsuite name='\(name)' tests='\(tests)' failures='\(failures)'>\n"
+
         cases.forEach { (testcase) in
             xml += testcase.xmlString
         }
+
         xml += "  </testsuite>\n"
+
         return xml
     }
 }
 
-extension JUnit.TestCase: XMLRepresentable {
+extension JUnitReport.TestCase: XMLRepresentable
+{
     /// e.g. <testcase classname='AccessTests' name='testThatThingsThatShouldBePublicArePublic-iPhone8' time='0.007'/>
     var xmlString: String {
         let timeString = String(format: "%.02f", time)
         var xml = "    <testcase classname='\(classname)' name='\(name)' time='\(timeString)'"
+
         if state == .failed {
             xml += ">\n"
             xml += "      <failure>\n"
+
             results.forEach { (result) in
                 xml += result.xmlString
             }
+
             xml += "      </failure>\n"
             xml += "    </testcase>\n"
         } else {
             xml += "/>\n"
         }
+
         return xml
     }
 }
 
-extension JUnit.TestResult: XMLRepresentable {
+extension JUnitReport.TestResult: XMLRepresentable
+{
     var xmlString: String {
         switch state {
         case .failed:
@@ -117,19 +125,24 @@ extension JUnit.TestResult: XMLRepresentable {
 }
 
 
-extension JUnit {
-    init(summary: Summary) {
+extension JUnitReport
+{
+    init(summary: Summary)
+    {
         name = "All"
-        suites = summary.runs.map { JUnit.TestSuite(run: $0) }
+        suites = summary.runs.map { JUnitReport.TestSuite(run: $0) }
     }
 }
 
-extension JUnit.TestCase {
-    init(run: Run, test: Test) {
+extension JUnitReport.TestCase
+{
+    init(run: Run, test: Test)
+    {
         let components = test.identifier.components(separatedBy: "/")
         time = test.duration
         name = components.last ?? ""
         classname = (components.first ?? "") + " - " + run.runDestination.deviceInfo
+
         switch test.status {
         case .failure:
             state = .failed
@@ -138,13 +151,17 @@ extension JUnit.TestCase {
         case .unknown:
             state = .unknown
         }
-        results = test.activities?.map { JUnit.TestResult(activity: $0) } ?? []
+
+        results = test.activities?.map { JUnitReport.TestResult(activity: $0) } ?? []
     }
 }
 
-extension JUnit.TestResult {
-    init(activity: Activity) {
+extension JUnitReport.TestResult
+{
+    init(activity: Activity)
+    {
         title = activity.title
+
         if activity.type == .assertionFailure {
             state = .failed
         } else {
@@ -153,15 +170,18 @@ extension JUnit.TestResult {
     }
 }
 
-extension JUnit.TestSuite {
-    init(run: Run) {
+extension JUnitReport.TestSuite
+{
+    init(run: Run)
+    {
         name = (run.testSummaries.first?.testName ?? "") + " - " + run.runDestination.deviceInfo
         tests = run.numberOfTests
-        cases = run.allTests.map { JUnit.TestCase(run: run, test: $0) }
+        cases = run.allTests.map { JUnitReport.TestCase(run: run, test: $0) }
     }
 }
 
-extension RunDestination {
+extension RunDestination
+{
     var deviceInfo: String {
         return name + " - " + targetDevice.osVersion
     }
