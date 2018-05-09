@@ -16,7 +16,6 @@ struct Summary
 
     init(roots: [String])
     {
-
         for root in roots {
             Logger.step("Parsing Test Summaries")
             let enumerator = FileManager.default.enumerator(atPath: root)
@@ -44,7 +43,8 @@ struct Summary
     }
 }
 
-extension Summary: HTML {
+extension Summary: HTML
+{
     var htmlTemplate: String {
         return HTMLTemplates.index
     }
@@ -60,8 +60,9 @@ extension Summary: HTML {
     }
 }
 
-extension Summary: JUnitRepresentable {
-    var junit: JUnit {
-        return JUnit(summary: self)
+extension Summary: JUnitRepresentable
+{
+    var junit: JUnitReport {
+        return JUnitReport(summary: self)
     }
 }
