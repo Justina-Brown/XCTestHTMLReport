@@ -8,7 +8,7 @@
 
 import Foundation
 
-struct Summary: HTML
+struct Summary
 {
     private let filename = "action_TestSummaries.plist"
 
@@ -16,7 +16,6 @@ struct Summary: HTML
 
     init(roots: [String])
     {
-
         for root in roots {
             Logger.step("Parsing Test Summaries")
             let enumerator = FileManager.default.enumerator(atPath: root)
@@ -42,10 +41,13 @@ struct Summary: HTML
             }
         }
     }
+}
 
-    // PRAGMA MARK: - HTML
-
-    var htmlTemplate = HTMLTemplates.index
+extension Summary: HTML
+{
+    var htmlTemplate: String {
+        return HTMLTemplates.index
+    }
 
     var htmlPlaceholderValues: [String: String] {
         return [
@@ -58,3 +60,9 @@ struct Summary: HTML
     }
 }
 
+extension Summary: JUnitRepresentable
+{
+    var junit: JUnitReport {
+        return JUnitReport(summary: self)
+    }
+}
